@@ -9,4 +9,4 @@ apscheduler
 requests
 python-dotenv
 email-validator
-psycopg2-binary
+psycopg[binary]

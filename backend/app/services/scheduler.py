@@ -31,49 +31,62 @@ REMINDER_BODY = (
 
 
 def check_users() -> None:
-    db = SessionLocal()
     sent_count = 0
     failed_count = 0
+
+    read_db = SessionLocal()
     try:
-        users = db.query(User).all()
-        logger.info("Scheduler check started (users=%d)", len(users))
-        for user in users:
-            try:
-                # Sync recent accepted submissions without creating duplicates
-                sync_user_activity(db, user, resolve_difficulty=True)
-
-                user_tz = pytz.timezone(user.timezone)
-                now_local = datetime.now(user_tz)
-
-                # Only remind after 8:00 PM (20:00) in the user's local timezone
-                if now_local.hour < REMINDER_START_HOUR:
-                    continue
-
-                if has_submitted_today(user.leetcode_username, user.timezone):
-                    continue
-
-                # Send at most one reminder per local calendar day
-                if user.last_reminder_sent:
-                    last_local = user.last_reminder_sent.replace(tzinfo=pytz.utc).astimezone(user_tz)
-                    if last_local.date() == now_local.date():
-                        continue
-
-                send_email(
-                    to_email=user.email,
-                    subject="🚀 LeetCode Reminder",
-                    body=REMINDER_BODY,
-                )
-
-                user.last_reminder_sent = datetime.utcnow()
-                db.commit()
-                sent_count += 1
-            except Exception as user_error:
-                db.rollback()
-                failed_count += 1
-                logger.error("Reminder delivery failed: %s", type(user_error).__name__)
-        logger.info("Scheduler check completed (sent=%d, failed=%d)", sent_count, failed_count)
+        user_ids = [row[0] for row in read_db.query(User.id).all()]
     finally:
-        db.close()
+        read_db.close()
+
+    logger.info("Scheduler check started (users=%d)", len(user_ids))
+
+    for uid in user_ids:
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(User.id == uid).first()
+            if not user:
+                continue
+
+            # Sync recent accepted submissions without creating duplicates
+            sync_user_activity(db, user, resolve_difficulty=True)
+            # Release read/sync transaction before subsequent network calls
+            db.commit()
+
+            user_tz = pytz.timezone(user.timezone)
+            now_local = datetime.now(user_tz)
+
+            # Only remind after 8:00 PM (20:00) in the user's local timezone
+            if now_local.hour < REMINDER_START_HOUR:
+                continue
+
+            if has_submitted_today(user.leetcode_username, user.timezone):
+                continue
+
+            # Send at most one reminder per local calendar day
+            if user.last_reminder_sent:
+                last_local = user.last_reminder_sent.replace(tzinfo=pytz.utc).astimezone(user_tz)
+                if last_local.date() == now_local.date():
+                    continue
+
+            send_email(
+                to_email=user.email,
+                subject="🚀 LeetCode Reminder",
+                body=REMINDER_BODY,
+            )
+
+            user.last_reminder_sent = datetime.utcnow()
+            db.commit()
+            sent_count += 1
+        except Exception as user_error:
+            db.rollback()
+            failed_count += 1
+            logger.error("Reminder delivery failed: %s", type(user_error).__name__)
+        finally:
+            db.close()
+
+    logger.info("Scheduler check completed (sent=%d, failed=%d)", sent_count, failed_count)
 
 
 def create_scheduler() -> BackgroundScheduler:
