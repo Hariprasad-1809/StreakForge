@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
 import { AuthContext } from "../context/AuthContext";
 
@@ -101,12 +101,6 @@ export default function Dashboard() {
           {isSolvedToday ? "Status: Completed" : "Status: Pending"}
         </span>
       </section>
-
-      <div style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end" }}>
-        <Link to="/analytics" className="btn btn--sm">
-          View full analytics
-        </Link>
-      </div>
 
       <section className="kpi-grid" aria-label="Account status metrics">
         <article className="kpi-cell">

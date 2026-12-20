@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, get_current_user, hash_password, verify_password
 from app.db.database import get_db
-from app.models.models import DailyActivity, PasswordResetCode, SubmissionRecord, SupportQuery, User
+from app.models.models import PasswordResetCode, SupportQuery, User
 from app.schemas.schemas import (
     DashboardResponse,
     ForgotPasswordRequest,
@@ -16,7 +16,6 @@ from app.schemas.schemas import (
     UserLogin,
     UserSignup,
 )
-from app.services.activity_sync import sync_user_activity
 from app.services.email_utils import send_email
 from app.services.leetcode_checker import get_last_submission_date
 
@@ -70,8 +69,7 @@ def read_users_me(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
-def dashboard(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    sync_user_activity(db, current_user)
+def dashboard(current_user: User = Depends(get_current_user)):
     tz = pytz.timezone(current_user.timezone)
     now_local = datetime.now(tz)
 
@@ -195,8 +193,6 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
 @router.delete("/delete-account")
 def delete_account(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     email = current_user.email.lower().strip()
-    db.query(DailyActivity).filter(DailyActivity.user_id == current_user.id).delete()
-    db.query(SubmissionRecord).filter(SubmissionRecord.user_id == current_user.id).delete()
     db.query(PasswordResetCode).filter(PasswordResetCode.email == email).delete()
     db.query(SupportQuery).filter(SupportQuery.email == email).delete()
     db.delete(current_user)

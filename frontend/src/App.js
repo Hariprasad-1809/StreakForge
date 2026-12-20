@@ -9,7 +9,6 @@ import Signup from "./pages/Signup";
 import About from "./pages/About";
 import Support from "./pages/Support";
 import Dashboard from "./pages/Dashboard";
-import Analytics from "./pages/Analytics";
 import "./App.css";
 
 function App() {
@@ -29,14 +28,6 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/analytics"
-            element={
-              <ProtectedRoute>
-                <Analytics />
               </ProtectedRoute>
             }
           />

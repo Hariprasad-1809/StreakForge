@@ -133,8 +133,6 @@ class BrevoEmailAndLoggingTests(unittest.TestCase):
         with patch("app.services.scheduler.SessionLocal", return_value=self.db), patch.object(
             self.db, "close"
         ), patch("app.services.scheduler.datetime", _FakeDatetime), patch(
-            "app.services.scheduler.sync_user_activity"
-        ), patch(
             "app.services.scheduler.has_submitted_today", return_value=False
         ), patch(
             "app.services.scheduler.send_email", return_value={"success": True, "message_id": "m1"}
@@ -159,8 +157,6 @@ class BrevoEmailAndLoggingTests(unittest.TestCase):
         with patch("app.services.scheduler.SessionLocal", return_value=self.db), patch.object(
             self.db, "close"
         ), patch("app.services.scheduler.datetime", _FakeDatetime), patch(
-            "app.services.scheduler.sync_user_activity"
-        ), patch(
             "app.services.scheduler.has_submitted_today", return_value=False
         ), patch(
             "app.services.scheduler.send_email", side_effect=RuntimeError("Brevo down")

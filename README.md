@@ -1,136 +1,169 @@
-# 🚀 StreakForge
+# StreakForge
 
-StreakForge is a full-stack web application that helps developers stay consistent with daily LeetCode problem solving. It tracks accepted LeetCode submissions in each user's local timezone and sends automated email reminders when no accepted submission is found for the day.
+StreakForge is a full-stack web application that helps developers stay consistent with daily LeetCode practice. It checks accepted LeetCode submissions in each user's local timezone and sends an automated email reminder after `20:00` local time when no accepted submission is recorded for the day.
 
-Website: https://streak-forge-33fu.vercel.app
-
----
-
-## ✨ Features
-
-- 🔐 **JWT Authentication** — Signup, Login, Protected Dashboard, and auto-logout on expired tokens
-- 📊 **Live LeetCode Dashboard** — Tracks today's accepted submission status, last accepted submission time, and reminder status
-- ⏰ **Timezone-Aware Reminder Engine** — APScheduler checks users after `20:00` local time and sends one reminder per day if unsolved
-- 📧 **Transactional Emails** — Powered by Brevo REST API for daily reminders and password reset codes
-- 🔑 **Password Reset Flow** — 6-digit expiring reset codes via email
-- 📩 **Support Queries** — In-app support form stored in the database
-- ❌ **Account Deletion** — Permanent deletion of user profile, reset codes, and support queries
+- **Live App**: https://streak-forge-33fu.vercel.app
 
 ---
 
-## 🛠 Tech Stack
+## Features
+
+- **JWT Authentication**: User signup, login, protected dashboard, and automatic `401` token-expiry logout.
+- **Dashboard**: Today's accepted submission status, last accepted timestamp in local timezone, reminder status, and permanent account deletion.
+- **Timezone-Aware Reminder Engine**: Singleton `APScheduler` checks users every 30 minutes UTC and sends at most one reminder per local calendar day after `20:00` in the user's configured timezone.
+- **Transactional Emails**: Brevo REST API for daily coding reminders and 6-digit password reset codes (10-minute expiry).
+- **Support Queries**: In-app support form persisted to the database.
+
+---
+
+## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | React 19 (Create React App), React Router v7, Axios, Custom CSS |
-| **Backend** | FastAPI, SQLAlchemy ORM, Pydantic v2, Python-Jose (JWT), Passlib (bcrypt) |
-| **Scheduler** | APScheduler (`BackgroundScheduler`) |
-| **Database** | PostgreSQL (Supabase) / SQLite |
-| **Email Service** | Brevo Transactional Email REST API |
+| **Frontend** | React 19 (Create React App), React Router v7, Axios, Custom CSS (`Rim` dark design system) |
+| **Backend** | FastAPI, SQLAlchemy ORM, Pydantic v2, Python-Jose (JWT), Passlib (`bcrypt`) |
+| **Scheduler** | APScheduler (`BackgroundScheduler`, FastAPI `lifespan` managed) |
+| **Database** | PostgreSQL (Supabase via `psycopg[binary]`) / SQLite (local dev) |
+| **Email Service** | Brevo Transactional Email REST API (`v3/smtp/email`) |
 | **External API** | LeetCode GraphQL API |
-| **Deployment** | Vercel (Frontend), Render (Backend), Supabase (Database) |
+| **Deployment** | Vercel (Frontend), Render (Backend), Supabase (PostgreSQL) |
 
 ---
 
-## 📁 Project Structure
+## System Architecture
+
+```mermaid
+flowchart LR
+    User["Developer Browser"] -->|"HTTPS"| FE["React Frontend (Vercel)"]
+    FE -->|"Axios + Bearer JWT"| API["FastAPI Backend (Render)"]
+    API -->|"SQLAlchemy + psycopg[binary]"| DB[("PostgreSQL (Supabase) / SQLite")]
+    API -->|"GraphQL POST"| LC["LeetCode GraphQL API"]
+    API -->|"REST v3/smtp/email"| Brevo["Brevo Email API"]
+    SCH["APScheduler (:00, :30 UTC)"] -->|"Per-user short-lived session"| DB
+    SCH -->|"Check solved today"| LC
+    SCH -->|"Send reminder (>20:00 local)"| Brevo
+```
+
+---
+
+## End-to-End Workflow
+
+### 1. Authentication & Onboarding
+1. A user signs up (`POST /signup`) with email, password (`>= 6` chars), LeetCode username, and IANA timezone (`pytz` validated).
+2. Logging in (`POST /login`) issues an HS256 JWT stored in `localStorage` and attached to requests by Axios interceptors.
+3. Any `401` response clears the token and logs the user out cleanly.
+
+### 2. Dashboard Submission Check
+1. Visiting `/dashboard` queries LeetCode's `recentSubmissionList` for the user's latest `Accepted` submission and converts its UTC timestamp to `user.timezone`.
+2. Returns today's completion status, formatted last accepted submission timestamp, and whether a reminder email was sent today.
+
+### 3. Automated Reminder Flow
+1. FastAPI `lifespan` starts the singleton `BackgroundScheduler` once and shuts it down gracefully on exit alongside `engine.dispose()`.
+2. At `:00` and `:30` UTC, `check_users()` fetches user IDs, opens a short-lived DB session per user, and closes the read session before external calls.
+3. If the user's local hour is `>= 20` (`8:00 PM`), no accepted submission is recorded for today, and `last_reminder_sent` is not today in their local timezone, Brevo sends the reminder email and `last_reminder_sent` is updated.
+
+---
+
+## Project Structure
 
 ```text
 StreakForge/
 ├── backend/
-│   ├── app.db                       # Local SQLite database (when using SQLite)
 │   ├── app/
 │   │   ├── api/
-│   │   │   └── routes.py            # FastAPI endpoints
+│   │   │   └── routes.py            # Auth, /dashboard, /support-query, password reset
 │   │   ├── core/
-│   │   │   ├── config.py            # Environment & CORS configuration
-│   │   │   └── security.py          # Password hashing & JWT auth
+│   │   │   ├── config.py            # Environment, DB pool, and CORS settings
+│   │   │   ├── logging_config.py    # Privacy-safe structured logging
+│   │   │   └── security.py          # Bcrypt hashing & JWT verification
 │   │   ├── db/
-│   │   │   └── database.py          # SQLAlchemy engine & session setup
+│   │   │   └── database.py          # SQLAlchemy engine, pooling, and SessionLocal
 │   │   ├── models/
-│   │   │   └── models.py            # ORM models (User, SupportQuery, PasswordResetCode)
+│   │   │   └── models.py            # User, SupportQuery, PasswordResetCode
 │   │   ├── schemas/
 │   │   │   └── schemas.py           # Pydantic request/response schemas
 │   │   ├── services/
 │   │   │   ├── email_utils.py       # Brevo REST API email sender
-│   │   │   ├── leetcode_checker.py  # LeetCode GraphQL submission checker
-│   │   │   └── scheduler.py         # APScheduler reminder job
+│   │   │   ├── leetcode_checker.py  # LeetCode GraphQL client
+│   │   │   └── scheduler.py         # Singleton APScheduler reminder job
 │   │   └── main.py                  # FastAPI app & lifespan initialization
-│   ├── main.py                      # Uvicorn entrypoint (re-exports app)
+│   ├── tests/
+│   │   ├── test_email_brevo.py
+│   │   └── test_lifecycle_performance.py
+│   ├── main.py                      # Uvicorn entrypoint
 │   ├── requirements.txt
-│   └── start.sh
-├── .env.example                     # Root backend environment template
+│   └── start.sh                     # Render startup script
 ├── frontend/
 │   ├── public/
-│   └── src/
-│       ├── api/
-│       │   └── axios.js             # Axios instance + auth/401 interceptors
-│       ├── components/
-│       │   ├── Navbar.js
-│       │   └── ProtectedRoute.js
-│       ├── context/
-│       │   └── AuthContext.js       # Auth state provider
-│       ├── pages/
-│       │   ├── About.js
-│       │   ├── Dashboard.js
-│       │   ├── ForgotPassword.js
-│       │   ├── Home.js
-│       │   ├── Login.js
-│       │   ├── Signup.js
-│       │   └── Support.js
-│       ├── App.css
-│       ├── App.js
-│       ├── App.test.js
-│       └── index.js
-│   ├── package.json
-│   └── .env.example
+│   ├── src/
+│   │   ├── api/axios.js             # Axios instance + auth & 401 interceptors
+│   │   ├── components/
+│   │   │   ├── Navbar.js
+│   │   │   └── ProtectedRoute.js
+│   │   ├── context/AuthContext.js
+│   │   ├── pages/
+│   │   │   ├── About.js
+│   │   │   ├── Dashboard.js
+│   │   │   ├── ForgotPassword.js
+│   │   │   ├── Home.js
+│   │   │   ├── Login.js
+│   │   │   ├── Signup.js
+│   │   │   └── Support.js
+│   │   ├── styles/
+│   │   │   ├── base.css
+│   │   │   └── tokens.css
+│   │   ├── App.css
+│   │   ├── App.js
+│   │   └── index.js
+│   ├── .env.example
+│   └── package.json
+├── .env.example                     # Root backend environment template
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## ⚙️ Local Setup
+## Local Setup
 
 ### 1. Backend
 
-```bash
+```powershell
 cd backend
 python -m venv venv
-```
-
-Activate the virtual environment:
-
-- **Windows**: `venv\Scripts\activate`
-- **Linux / macOS**: `source venv/bin/activate`
-
-Install dependencies and configure environment variables (at the project root `.env`):
-
-```bash
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp ../.env.example ../.env
+copy ..\.env.example ..\.env
 ```
 
-Edit `.env` at the project root with your `DATABASE_URL`, `SECRET_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME`, then run from `backend/`:
+Configure `.env` at the project root (`DATABASE_URL`, `SECRET_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`), then start the server from `backend/`:
 
-```bash
-uvicorn main:app --reload
+```powershell
+python -m uvicorn main:app --reload
+```
+
+Run backend unit tests from the project root:
+
+```powershell
+python -m unittest discover -s backend\tests -v
 ```
 
 ### 2. Frontend
 
-```bash
+```powershell
 cd frontend
 npm install
-cp .env.example .env
+copy .env.example .env
 npm start
 ```
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/health` | No | Health check |
+| `GET` | `/health` | No | Service health check |
 | `POST` | `/signup` | No | Register a new user |
 | `POST` | `/login` | No | Authenticate and receive JWT |
 | `GET` | `/me` | Bearer | Current user profile |
@@ -138,23 +171,25 @@ npm start
 | `POST` | `/forgot-password` | No | Send 6-digit password reset code |
 | `POST` | `/reset-password` | No | Reset password using code |
 | `POST` | `/support-query` | No | Submit a support message |
-| `DELETE` | `/delete-account` | Bearer | Permanently delete user account |
+| `DELETE` | `/delete-account` | Bearer | Permanently delete user account & data |
 
 ---
 
-## 🚀 Render Deployment & Brevo Setup
+## Render Deployment & Brevo Setup
 
 Set these environment variables in your Render backend service:
 
-- `DATABASE_URL` — PostgreSQL (Supabase) connection string
+- `DATABASE_URL` — Supabase PostgreSQL connection string (`postgresql+psycopg://...`)
+- `AUTO_CREATE_TABLES` — `true` on initial deploy, then `false` once tables exist
+- `DB_CONNECT_TIMEOUT` — `5`
 - `SECRET_KEY` — Long random JWT signing secret
 - `ACCESS_TOKEN_EXPIRE_MINUTES` — `60`
 - `LOG_LEVEL` — `INFO`
-- `BREVO_API_KEY` — Your Brevo API key
+- `BREVO_API_KEY` — Your Brevo v3 API key (`xkeysib-...`)
 - `BREVO_SENDER_EMAIL` — Verified sender email address in Brevo
 - `BREVO_SENDER_NAME` — Sender display name (e.g. `StreakForge`)
 - `CORS_ORIGINS` — Comma-separated allowed frontend origins
 
 ### Brevo Sender Setup
-1. In Brevo, go to **Senders, Domains & Dedicated IPs → Senders** and verify your `BREVO_SENDER_EMAIL` address.
-2. Generate an API key under **SMTP & API → API Keys** and set it as `BREVO_API_KEY` on Render.
+1. In Brevo, go to **Senders, Domains & Dedicated IPs → Senders** and verify `BREVO_SENDER_EMAIL`.
+2. Generate a v3 API key under **SMTP & API → API Keys** (`xkeysib-...`) and set it as `BREVO_API_KEY` on Render.

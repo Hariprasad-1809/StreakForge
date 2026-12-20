@@ -6,7 +6,6 @@ import pytz
 
 from app.db.database import SessionLocal
 from app.models.models import User
-from app.services.activity_sync import sync_user_activity
 from app.services.email_utils import send_email
 from app.services.leetcode_checker import has_submitted_today
 
@@ -48,11 +47,6 @@ def check_users() -> None:
             user = db.query(User).filter(User.id == uid).first()
             if not user:
                 continue
-
-            # Sync recent accepted submissions without creating duplicates
-            sync_user_activity(db, user, resolve_difficulty=True)
-            # Release read/sync transaction before subsequent network calls
-            db.commit()
 
             user_tz = pytz.timezone(user.timezone)
             now_local = datetime.now(user_tz)

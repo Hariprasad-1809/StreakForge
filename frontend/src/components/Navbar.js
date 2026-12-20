@@ -42,9 +42,6 @@ export default function Navbar() {
               <NavLink to="/dashboard" className={navClass}>
                 Dashboard
               </NavLink>
-              <NavLink to="/analytics" className={navClass}>
-                Analytics
-              </NavLink>
               <button
                 type="button"
                 className="btn btn--sm"
