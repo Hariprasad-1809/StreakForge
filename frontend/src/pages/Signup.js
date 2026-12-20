@@ -10,7 +10,6 @@ export default function Signup() {
     email: "",
     password: "",
     leetcode_username: "",
-    timezone: "Asia/Kolkata",
   });
 
   const [loading, setLoading] = useState(false);
@@ -25,7 +24,11 @@ export default function Signup() {
       setMessage("");
       setError("");
 
-      await API.post("/signup", form);
+      await API.post("/signup", {
+        email: form.email,
+        password: form.password,
+        leetcode_username: form.leetcode_username,
+      });
 
       const storedNames = JSON.parse(
         localStorage.getItem("streakforge_names_by_email") || "{}"
@@ -52,7 +55,7 @@ export default function Signup() {
       <form className="well ticks auth-well" onSubmit={handleSubmit}>
         <h1>Create account</h1>
         <p className="form-sub">
-          Connect your LeetCode handle and local timezone.
+          Connect your LeetCode handle to start daily reminders.
         </p>
 
         <div className="form-stack">
@@ -115,23 +118,6 @@ export default function Signup() {
                 setForm({ ...form, leetcode_username: e.target.value })
               }
             />
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="signup-tz">
-              Timezone
-            </label>
-            <select
-              id="signup-tz"
-              className="field-input field-input--mono"
-              value={form.timezone}
-              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-            >
-              <option value="Asia/Kolkata">Asia/Kolkata</option>
-              <option value="America/New_York">America/New_York</option>
-              <option value="Europe/London">Europe/London</option>
-              <option value="UTC">UTC</option>
-            </select>
           </div>
 
           {message && (

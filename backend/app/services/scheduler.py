@@ -4,6 +4,7 @@ from typing import Optional
 from apscheduler.schedulers.background import BackgroundScheduler
 import pytz
 
+from app.core.config import DEFAULT_TIMEZONE
 from app.db.database import SessionLocal
 from app.models.models import User
 from app.services.email_utils import send_email
@@ -47,14 +48,14 @@ def check_users() -> None:
             if not user:
                 continue
 
-            user_tz = pytz.timezone(user.timezone)
+            user_tz = pytz.timezone(DEFAULT_TIMEZONE)
             now_local = datetime.now(user_tz)
 
-            # Only remind after 8:00 PM (20:00) in the user's local timezone
+            # Only remind after 8:00 PM (20:00) in the configured timezone
             if now_local.hour < REMINDER_START_HOUR:
                 continue
 
-            if has_submitted_today(user.leetcode_username, user.timezone):
+            if has_submitted_today(user.leetcode_username, DEFAULT_TIMEZONE):
                 continue
 
             # Send at most one reminder per local calendar day

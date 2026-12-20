@@ -1,13 +1,11 @@
 from typing import Optional
 from pydantic import BaseModel, EmailStr, field_validator
-import pytz
 
 
 class UserSignup(BaseModel):
     email: EmailStr
     password: str
     leetcode_username: str
-    timezone: str
 
     @field_validator("password")
     @classmethod
@@ -22,14 +20,6 @@ class UserSignup(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("LeetCode username is required")
-        return cleaned
-
-    @field_validator("timezone")
-    @classmethod
-    def validate_timezone(cls, value: str) -> str:
-        cleaned = value.strip()
-        if cleaned not in pytz.all_timezones_set:
-            raise ValueError("Invalid timezone")
         return cleaned
 
 

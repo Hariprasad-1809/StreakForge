@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import os
 import sys
 import unittest
@@ -12,9 +12,10 @@ from sqlalchemy.orm import sessionmaker
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.db.database import Base
-from app.models.models import User
+from app.models.models import PasswordResetCode, User
+from app.schemas.schemas import UserSignup
 from app.services.email_utils import BREVO_API_URL, send_email
 from app.services.scheduler import REMINDER_BODY, check_users
 
@@ -169,6 +170,44 @@ class BrevoEmailAndLoggingTests(unittest.TestCase):
         joined_logs = "\n".join(logs.output)
         self.assertIn("failed=1", joined_logs)
         self.assertNotIn("private.user@example.com", joined_logs)
+
+    def test_signup_schema_without_timezone(self):
+        payload = UserSignup(
+            email="newuser@example.com",
+            password="password123",
+            leetcode_username="new_lc",
+        )
+        self.assertEqual(payload.leetcode_username, "new_lc")
+
+    def test_password_reset_code_verification_and_update(self):
+        reset_entry = PasswordResetCode(
+            email=self.user.email,
+            code="654321",
+            expires_at=datetime.utcnow() + timedelta(minutes=10),
+            used=0,
+        )
+        self.db.add(reset_entry)
+        self.db.commit()
+
+        found = (
+            self.db.query(PasswordResetCode)
+            .filter(
+                PasswordResetCode.email == self.user.email,
+                PasswordResetCode.code == "654321",
+                PasswordResetCode.used == 0,
+            )
+            .first()
+        )
+        self.assertIsNotNone(found)
+        self.assertLess(datetime.utcnow(), found.expires_at)
+
+        self.user.password = hash_password("newpass123")
+        found.used = 1
+        self.db.commit()
+
+        self.db.refresh(self.user)
+        self.assertTrue(verify_password("newpass123", self.user.password))
+        self.assertEqual(found.used, 1)
 
 
 if __name__ == "__main__":

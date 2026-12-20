@@ -5,6 +5,7 @@ import pytz
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.config import DEFAULT_TIMEZONE
 from app.core.security import create_access_token, get_current_user, hash_password, verify_password
 from app.db.database import get_db
 from app.models.models import PasswordResetCode, SupportQuery, User
@@ -39,7 +40,7 @@ def signup(user: UserSignup, db: Session = Depends(get_db)):
         email=email,
         password=hash_password(user.password),
         leetcode_username=user.leetcode_username.strip(),
-        timezone=user.timezone.strip(),
+        timezone=DEFAULT_TIMEZONE,
     )
     db.add(new_user)
     db.commit()
@@ -64,18 +65,17 @@ def read_users_me(current_user: User = Depends(get_current_user)):
     return {
         "email": current_user.email,
         "leetcode_username": current_user.leetcode_username,
-        "timezone": current_user.timezone,
     }
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
 def dashboard(current_user: User = Depends(get_current_user)):
-    tz = pytz.timezone(current_user.timezone)
+    tz = pytz.timezone(DEFAULT_TIMEZONE)
     now_local = datetime.now(tz)
 
     last_submission = get_last_submission_date(
         current_user.leetcode_username,
-        current_user.timezone,
+        DEFAULT_TIMEZONE,
     )
 
     solved_today = False
