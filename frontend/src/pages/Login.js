@@ -8,44 +8,82 @@ export default function Login() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ email: "", password: "" });
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event.preventDefault();
     try {
+      setLoading(true);
+      setError("");
       const res = await API.post("/login", form);
       login(res.data.access_token);
       navigate("/dashboard");
     } catch (err) {
-      setError("Invalid credentials");
+      setError(err.response?.data?.detail || "Invalid credentials");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="center">
-      <div className="glass card">
-        <h2>Login</h2>
-        <p className="card-subtitle">Welcome back! Continue your coding streak.</p>
-        <input
-          placeholder="Email"
-          type="email"
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        <p className="form-msg">
-          <Link to="/forgot-password">Forgot password?</Link>
+    <main className="auth-center">
+      <form className="well ticks auth-well" onSubmit={handleLogin}>
+        <h1>Log in</h1>
+        <p className="form-sub">
+          Access your dashboard and daily LeetCode status.
         </p>
-        <button className="btn btn-primary" onClick={handleLogin}>
-          Login
-        </button>
-        {error && <p className="form-msg error">{error}</p>}
-        <p className="form-msg">
-          New here? <Link to="/signup">Create an account</Link>
-        </p>
-      </div>
-    </div>
+
+        <div className="form-stack">
+          <div className="field-group">
+            <label className="field-label" htmlFor="login-email">
+              Email
+            </label>
+            <input
+              id="login-email"
+              className="field-input field-input--mono"
+              placeholder="you@domain.com"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="login-password">
+              Password
+            </label>
+            <input
+              id="login-password"
+              className="field-input"
+              type="password"
+              placeholder="Your password"
+              required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
+
+          {error && <p className="status-banner status-banner--error">{error}</p>}
+
+          <button className="btn btn--primary" type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Log in"}
+          </button>
+        </div>
+
+        <div className="form-footer">
+          <Link to="/forgot-password" className="text-link">
+            Forgot password?
+          </Link>
+          <span>
+            New here?{" "}
+            <Link to="/signup" className="text-link">
+              Create account
+            </Link>
+          </span>
+        </div>
+      </form>
+    </main>
   );
 }

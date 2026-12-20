@@ -15,13 +15,15 @@ export default function Signup() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); // 🚨 IMPORTANT
+    e.preventDefault();
 
     try {
       setLoading(true);
       setMessage("");
+      setError("");
 
       await API.post("/signup", form);
 
@@ -36,69 +38,121 @@ export default function Signup() {
         })
       );
 
-      setMessage("Account created successfully ✅");
+      setMessage("Account created. Redirecting to login...");
       setTimeout(() => navigate("/login"), 1200);
-
     } catch (err) {
-      setMessage(err.response?.data?.detail || "Signup failed");
+      setError(err.response?.data?.detail || "Signup failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="center">
-      <form className="glass card" onSubmit={handleSubmit}>
-        <h2>Create Account</h2>
-        <p className="card-subtitle">Start your daily DSA growth journey.</p>
-
-        <input
-          placeholder="Full Name"
-          required
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-        />
-
-        <input
-          placeholder="Email"
-          type="email"
-          required
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          required
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-
-        <input
-          placeholder="LeetCode Username"
-          required
-          onChange={(e) =>
-            setForm({ ...form, leetcode_username: e.target.value })
-          }
-        />
-
-        <select
-          onChange={(e) =>
-            setForm({ ...form, timezone: e.target.value })
-          }
-        >
-          <option value="Asia/Kolkata">Asia/Kolkata</option>
-          <option value="America/New_York">America/New_York</option>
-          <option value="Europe/London">Europe/London</option>
-        </select>
-
-        <button className="btn btn-primary" disabled={loading}>
-          {loading ? "Creating..." : "Signup"}
-        </button>
-
-        {message && <p className="form-msg">{message}</p>}
-        <p className="form-msg">
-          Already have an account? <Link to="/login">Login</Link>
+    <main className="auth-center">
+      <form className="well ticks auth-well" onSubmit={handleSubmit}>
+        <h1>Create account</h1>
+        <p className="form-sub">
+          Connect your LeetCode handle and local timezone.
         </p>
+
+        <div className="form-stack">
+          <div className="field-group">
+            <label className="field-label" htmlFor="signup-name">
+              Full name
+            </label>
+            <input
+              id="signup-name"
+              className="field-input"
+              placeholder="Alex Rivera"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="signup-email">
+              Email
+            </label>
+            <input
+              id="signup-email"
+              className="field-input field-input--mono"
+              placeholder="you@domain.com"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="signup-password">
+              Password
+            </label>
+            <input
+              id="signup-password"
+              className="field-input"
+              type="password"
+              placeholder="Minimum 6 characters"
+              minLength={6}
+              required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="signup-handle">
+              LeetCode username
+            </label>
+            <input
+              id="signup-handle"
+              className="field-input field-input--mono"
+              placeholder="leetcode_handle"
+              required
+              value={form.leetcode_username}
+              onChange={(e) =>
+                setForm({ ...form, leetcode_username: e.target.value })
+              }
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="signup-tz">
+              Timezone
+            </label>
+            <select
+              id="signup-tz"
+              className="field-input field-input--mono"
+              value={form.timezone}
+              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+            >
+              <option value="Asia/Kolkata">Asia/Kolkata</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </div>
+
+          {message && (
+            <p className="status-banner status-banner--success">{message}</p>
+          )}
+          {error && <p className="status-banner status-banner--error">{error}</p>}
+
+          <button className="btn btn--primary" type="submit" disabled={loading}>
+            {loading ? "Creating account..." : "Create account"}
+          </button>
+        </div>
+
+        <div className="form-footer">
+          <span>
+            Already registered?{" "}
+            <Link to="/login" className="text-link">
+              Log in
+            </Link>
+          </span>
+        </div>
       </form>
-    </div>
+    </main>
   );
 }

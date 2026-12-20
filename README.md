@@ -1,230 +1,160 @@
 # 🚀 StreakForge
 
-StreakForge is a web application that helps developers maintain consistency in solving LeetCode problems. It automatically tracks daily submissions and sends reminder emails if a user hasn't solved a problem, encouraging continuous coding habits.
+StreakForge is a full-stack web application that helps developers stay consistent with daily LeetCode problem solving. It tracks accepted LeetCode submissions in each user's local timezone and sends automated email reminders when no accepted submission is found for the day.
+
+Website: https://streak-forge-33fu.vercel.app
 
 ---
 
----
-Website Link: https://streak-forge-33fu.vercel.app
----
-## 📌 Features
+## ✨ Features
 
-- 🔐 Secure User Authentication (JWT)
-- 👤 User Registration & Login
-- 📊 Dashboard showing coding status
-- 📅 Tracks daily LeetCode submissions
-- 📧 Automated reminder emails
-- 🔑 Forgot Password & Reset Password
-- 🌍 Timezone support
-- ❌ Permanent account deletion
-- 📩 Support query submission
+- 🔐 **JWT Authentication** — Signup, Login, Protected Dashboard, and auto-logout on expired tokens
+- 📊 **Live LeetCode Dashboard** — Tracks today's accepted submission status, last accepted submission time, and reminder status
+- ⏰ **Timezone-Aware Reminder Engine** — APScheduler checks users after `20:00` local time and sends one reminder per day if unsolved
+- 📧 **Transactional Emails** — Powered by Brevo REST API for daily reminders and password reset codes
+- 🔑 **Password Reset Flow** — 6-digit expiring reset codes via email
+- 📩 **Support Queries** — In-app support form stored in the database
+- ❌ **Account Deletion** — Permanent deletion of user profile, reset codes, and support queries
 
 ---
 
 ## 🛠 Tech Stack
 
-### Frontend
-- React.js
-- Vite
-- Axios
-- CSS
-
-### Backend
-- FastAPI
-- Python
-
-### Database
-- SQLite
-- SQLAlchemy ORM
-
-### Authentication
-- JWT (JSON Web Token)
-
-### Scheduler
-- APScheduler
-
-### Email Service
-- Brevo SMTP
-
-### External API
-- LeetCode GraphQL API
-
-### Deployment
-- Vercel (Frontend)
-- Render (Backend)
-- Supabase (Database)
----
-
-## 📖 Tech Stack Explanation
-
-### React
-React is a JavaScript library used to build dynamic and reusable user interfaces.
-
-### Vite
-Vite is a fast frontend build tool that provides instant development server startup and optimized production builds.
-
-### Axios
-Axios is used to send HTTP requests between the React frontend and FastAPI backend.
-
-### FastAPI
-FastAPI is a modern Python web framework used for creating high-performance REST APIs.
-
-### SQLite
-SQLite is a lightweight relational database used to store user information and reminder data.
-
-### SQLAlchemy
-SQLAlchemy is an ORM that allows interaction with the database using Python objects instead of writing raw SQL queries.
-
-### JWT
-JSON Web Token (JWT) is used for secure user authentication and protected API access.
-
-### APScheduler
-APScheduler automates background tasks such as checking user activity and sending reminder emails.
-
-### Brevo SMTP
-Brevo is used to send automated reminder emails and password reset emails.
-
-### GraphQL
-GraphQL is a query language for APIs that allows clients to request only the required data in a single request.
-
-### LeetCode GraphQL API
-The application communicates with LeetCode using GraphQL to retrieve users' recent submissions and determine whether they have solved a problem for the day.
+| Layer | Technology |
+| --- | --- |
+| **Frontend** | React 19 (Create React App), React Router v7, Axios, Custom CSS |
+| **Backend** | FastAPI, SQLAlchemy ORM, Pydantic v2, Python-Jose (JWT), Passlib (bcrypt) |
+| **Scheduler** | APScheduler (`BackgroundScheduler`) |
+| **Database** | PostgreSQL (Supabase) / SQLite |
+| **Email Service** | Brevo Transactional Email REST API |
+| **External API** | LeetCode GraphQL API |
+| **Deployment** | Vercel (Frontend), Render (Backend), Supabase (Database) |
 
 ---
 
-## 🏗 Project Architecture
+## 📁 Project Structure
 
-```
-                User
-                  │
-                  ▼
-        React Frontend (Vercel)
-                  │
-           Axios API Requests
-                  │
-                  ▼
-       FastAPI Backend (Render)
-        │                 │
-        │                 │
-        ▼                 ▼
- SQLite Database     LeetCode GraphQL API
-        │
-        ▼
- APScheduler
-        │
-        ▼
- Brevo SMTP
-        │
-        ▼
- Reminder Emails
+```text
+StreakForge/
+├── backend/
+│   ├── app.db                       # Local SQLite database (when using SQLite)
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── routes.py            # FastAPI endpoints
+│   │   ├── core/
+│   │   │   ├── config.py            # Environment & CORS configuration
+│   │   │   └── security.py          # Password hashing & JWT auth
+│   │   ├── db/
+│   │   │   └── database.py          # SQLAlchemy engine & session setup
+│   │   ├── models/
+│   │   │   └── models.py            # ORM models (User, SupportQuery, PasswordResetCode)
+│   │   ├── schemas/
+│   │   │   └── schemas.py           # Pydantic request/response schemas
+│   │   ├── services/
+│   │   │   ├── email_utils.py       # Brevo REST API email sender
+│   │   │   ├── leetcode_checker.py  # LeetCode GraphQL submission checker
+│   │   │   └── scheduler.py         # APScheduler reminder job
+│   │   └── main.py                  # FastAPI app & lifespan initialization
+│   ├── main.py                      # Uvicorn entrypoint (re-exports app)
+│   ├── requirements.txt
+│   └── start.sh
+├── .env.example                     # Root backend environment template
+├── frontend/
+│   ├── public/
+│   └── src/
+│       ├── api/
+│       │   └── axios.js             # Axios instance + auth/401 interceptors
+│       ├── components/
+│       │   ├── Navbar.js
+│       │   └── ProtectedRoute.js
+│       ├── context/
+│       │   └── AuthContext.js       # Auth state provider
+│       ├── pages/
+│       │   ├── About.js
+│       │   ├── Dashboard.js
+│       │   ├── ForgotPassword.js
+│       │   ├── Home.js
+│       │   ├── Login.js
+│       │   ├── Signup.js
+│       │   └── Support.js
+│       ├── App.css
+│       ├── App.js
+│       ├── App.test.js
+│       └── index.js
+│   ├── package.json
+│   └── .env.example
+└── README.md
 ```
 
 ---
 
-## ⚙ Installation
+## ⚙️ Local Setup
 
-### Clone Repository
-
-```bash
-git clone https://github.com/yourusername/StreakForge.git
-```
-
-```
-cd StreakForge
-```
-
-### Backend
+### 1. Backend
 
 ```bash
 cd backend
-
 python -m venv venv
 ```
 
-Activate Virtual Environment
+Activate the virtual environment:
 
-Windows
+- **Windows**: `venv\Scripts\activate`
+- **Linux / macOS**: `source venv/bin/activate`
 
-```bash
-venv\Scripts\activate
-```
-
-Linux / macOS
-
-```bash
-source venv/bin/activate
-```
-
-Install Dependencies
+Install dependencies and configure environment variables (at the project root `.env`):
 
 ```bash
 pip install -r requirements.txt
+cp ../.env.example ../.env
 ```
 
-Create `.env`
-
-```env
-SECRET_KEY=your_secret_key
-BREVO_API_KEY=your_brevo_api_key
-```
-
-Run Backend
+Edit `.env` at the project root with your `DATABASE_URL`, `SECRET_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME`, then run from `backend/`:
 
 ```bash
 uvicorn main:app --reload
 ```
 
----
-
-### Frontend
+### 2. Frontend
 
 ```bash
 cd frontend
-
 npm install
-
-npm run dev
+cp .env.example .env
+npm start
 ```
 
 ---
 
 ## 📡 API Endpoints
 
-| Method | Endpoint | Description |
-|---------|----------|-------------|
-| POST | /signup | Register User |
-| POST | /login | Login User |
-| GET | /dashboard | User Dashboard |
-| GET | /me | Current User |
-| POST | /forgot-password | Send Reset Code |
-| POST | /reset-password | Reset Password |
-| POST | /support-query | Submit Support Query |
-| DELETE | /delete-account | Delete User Account |
-| GET | /health | Health Check |
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | No | Health check |
+| `POST` | `/signup` | No | Register a new user |
+| `POST` | `/login` | No | Authenticate and receive JWT |
+| `GET` | `/me` | Bearer | Current user profile |
+| `GET` | `/dashboard` | Bearer | Today's LeetCode status & reminder state |
+| `POST` | `/forgot-password` | No | Send 6-digit password reset code |
+| `POST` | `/reset-password` | No | Reset password using code |
+| `POST` | `/support-query` | No | Submit a support message |
+| `DELETE` | `/delete-account` | Bearer | Permanently delete user account |
 
 ---
 
-## 🔄 Workflow
+## 🚀 Render Deployment & Brevo Setup
 
-1. User creates an account.
-2. User enters their LeetCode username.
-3. User logs in using JWT authentication.
-4. Scheduler checks LeetCode submissions.
-5. If no accepted submission is found, a reminder email is sent.
-6. Dashboard displays today's coding status and reminder information.
+Set these environment variables in your Render backend service:
 
----
+- `DATABASE_URL` — PostgreSQL (Supabase) connection string
+- `SECRET_KEY` — Long random JWT signing secret
+- `ACCESS_TOKEN_EXPIRE_MINUTES` — `60`
+- `LOG_LEVEL` — `INFO`
+- `BREVO_API_KEY` — Your Brevo API key
+- `BREVO_SENDER_EMAIL` — Verified sender email address in Brevo
+- `BREVO_SENDER_NAME` — Sender display name (e.g. `StreakForge`)
+- `CORS_ORIGINS` — Comma-separated allowed frontend origins
 
-## 🚀 Future Improvements
-
-- Multiple coding platform support
-- Custom reminder times
-- Streak analytics
-- Weekly progress reports
-- Leaderboards
-- Mobile application
-- Dark mode
-- Push notifications
-
----
-
+### Brevo Sender Setup
+1. In Brevo, go to **Senders, Domains & Dedicated IPs → Senders** and verify your `BREVO_SENDER_EMAIL` address.
+2. Generate an API key under **SMTP & API → API Keys** and set it as `BREVO_API_KEY` on Render.

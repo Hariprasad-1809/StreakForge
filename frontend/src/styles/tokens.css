@@ -1,0 +1,59 @@
+/* hallmark v2.0.0 | genre: modern-minimal | theme: rim (night) | 2026-12-20 */
+/* critique: warm black paper, 1px hairlines, Switzer 500 display, Geist Mono measurements, zero radius */
+/* waive: none */
+
+:root {
+  /* Surfaces (Rim: night) */
+  --color-paper: oklch(9% 0.008 75);
+  --color-paper-2: oklch(12.5% 0.009 75);
+  --color-paper-3: oklch(6.5% 0.007 75);
+
+  /* Ink */
+  --color-ink: oklch(94% 0.010 80);
+  --color-ink-2: oklch(84% 0.011 80);
+  --color-muted: oklch(68% 0.012 80);
+  --color-muted-2: oklch(50% 0.010 80);
+
+  /* Hairlines */
+  --color-rule: oklch(25% 0.010 78);
+  --color-rule-2: oklch(16% 0.009 78);
+
+  /* Signals */
+  --color-accent: oklch(72% 0.17 45);
+  --color-accent-hover: oklch(76% 0.17 45);
+  --color-accent-ink: oklch(10% 0.02 45);
+  --color-accent-2: oklch(74% 0.12 250);
+  --color-success: oklch(74% 0.15 155);
+  --color-danger: oklch(63% 0.21 25);
+  --color-danger-ink: oklch(98% 0.005 25);
+  --color-focus: oklch(78% 0.15 45);
+
+  /* Typography */
+  --font-display: "Switzer", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-display);
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --display-weight: 500;
+  --tracking-display: -0.04em;
+  --tracking-section: -0.03em;
+
+  /* Scale & spacing */
+  --container-max: 1180px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 20px;
+  --space-lg: 32px;
+  --space-xl: 56px;
+  --space-2xl: 88px;
+
+  /* Geometry */
+  --radius-none: 0px;
+  --rule-hair: 1px;
+
+  /* Motion */
+  --dur-short: 160ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --z-nav: 20;
+  --z-raised: 2;
+}

@@ -1,71 +1,81 @@
 export default function About() {
-	return (
-		<div className="page-wrapper about-page">
-			<section className="glass info-page">
-				<h1>About LeetCode Focus</h1>
-				<p>
-					LeetCode Focus helps you stay consistent with problem solving by
-					combining reminder automation with a clean productivity dashboard.
-				</p>
-				<div className="feature-grid">
-					<article className="feature-card">
-						<h3>Why We Built It</h3>
-						<p>
-							Most learners struggle with consistency, not capability. This app
-							is built to remove that friction.
-						</p>
-					</article>
-					<article className="feature-card">
-						<h3>What You Get</h3>
-						<p>
-							Personal reminders, streak support, and a simple routine to make
-							coding progress sustainable.
-						</p>
-					</article>
-					<article className="feature-card">
-						<h3>Who It Is For</h3>
-						<p>
-							Students, job seekers, and developers preparing for coding
-							interviews with a daily plan.
-						</p>
-					</article>
-				</div>
-			</section>
+  return (
+    <main className="container page-shell">
+      <section style={{ paddingBottom: "var(--space-lg)" }}>
+        <h1>Built for daily coding consistency</h1>
+        <p className="section-sub">
+          StreakForge removes the friction of remembering daily practice by
+          combining LeetCode submission checks with timezone-aware reminders.
+        </p>
+      </section>
 
-			<section className="glass page-section">
-				<h2>Our Mission</h2>
-				<p>
-					We focus on one simple outcome: helping you practice every day. By
-					making consistency easier, we help learners build confidence and
-					perform better in coding rounds.
-				</p>
-			</section>
+      <section className="section-band section-band--raised">
+        <div className="container" style={{ paddingInline: 0 }}>
+          <div className="metrics-grid">
+            <article className="metric-cell">
+              <span className="label-sm">Problem</span>
+              <h2 style={{ marginTop: "8px", fontSize: "1.25rem" }}>
+                Consistency breaks quietly
+              </h2>
+              <p className="metric-desc">
+                Most learners lose momentum on busy evenings, not from lack of
+                ability.
+              </p>
+            </article>
 
-			<section className="glass page-section">
-				<h2>What Makes It Different</h2>
-				<div className="timeline-grid">
-					<article className="timeline-item">
-						<h4>Routine First</h4>
-						<p>
-							The product is built around daily habit support, not one-time
-							motivation.
-						</p>
-					</article>
-					<article className="timeline-item">
-						<h4>Simple by Design</h4>
-						<p>
-							Minimal UI keeps you focused on solving problems instead of managing
-							complex settings.
-						</p>
-					</article>
-					<article className="timeline-item">
-						<h4>Made for Growth</h4>
-						<p>
-							Every reminder and page exists to support steady progress over time.
-						</p>
-					</article>
-				</div>
-			</section>
-		</div>
-	);
+            <article className="metric-cell">
+              <span className="label-sm">Mechanism</span>
+              <h2 style={{ marginTop: "8px", fontSize: "1.25rem" }}>
+                Accepted-only checks
+              </h2>
+              <p className="metric-desc">
+                StreakForge verifies accepted submissions directly against
+                LeetCode GraphQL.
+              </p>
+            </article>
+
+            <article className="metric-cell">
+              <span className="label-sm">Audience</span>
+              <h2 style={{ marginTop: "8px", fontSize: "1.25rem" }}>
+                Interview candidates
+              </h2>
+              <p className="metric-desc">
+                Students and engineers building a steady daily DSA habit.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-band">
+        <h2>Design principles</h2>
+        <div className="ruled-list" style={{ marginTop: "var(--space-md)" }}>
+          <div className="ruled-row">
+            <span className="measure label-sm">01</span>
+            <span className="ruled-row-title">Routine over motivation</span>
+            <span className="ruled-row-body">
+              Fixed evening reminder windows turn practice into a predictable
+              daily habit.
+            </span>
+          </div>
+          <div className="ruled-row">
+            <span className="measure label-sm">02</span>
+            <span className="ruled-row-title">Minimal surface</span>
+            <span className="ruled-row-body">
+              One dashboard readout shows whether today is complete, when you
+              last submitted, and if a reminder was sent.
+            </span>
+          </div>
+          <div className="ruled-row">
+            <span className="measure label-sm">03</span>
+            <span className="ruled-row-title">Full account control</span>
+            <span className="ruled-row-body">
+              Reset your password via email or delete your account permanently
+              at any time.
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }

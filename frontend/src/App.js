@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "./components/Navbar";
@@ -9,6 +9,7 @@ import Signup from "./pages/Signup";
 import About from "./pages/About";
 import Support from "./pages/Support";
 import Dashboard from "./pages/Dashboard";
+import Analytics from "./pages/Analytics";
 import "./App.css";
 
 function App() {
@@ -31,6 +32,15 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/analytics"
+            element={
+              <ProtectedRoute>
+                <Analytics />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

@@ -42,7 +42,7 @@ export default function ForgotPassword() {
         new_password: form.new_password,
       });
 
-      setMessage("Password reset successful ✅ Redirecting to login...");
+      setMessage("Password updated. Redirecting to login...");
       setTimeout(() => navigate("/login"), 1200);
     } catch (resetError) {
       setError(resetError.response?.data?.detail || "Failed to reset password");
@@ -52,56 +52,89 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="center">
-      <form className="glass card" onSubmit={handleReset}>
-        <h2>Forgot Password</h2>
-        <p className="card-subtitle">Request a code and reset your password securely.</p>
-
-        <input
-          type="email"
-          placeholder="Your email"
-          required
-          value={form.email}
-          onChange={(event) => setForm({ ...form, email: event.target.value })}
-        />
-
-        <button
-          className="btn btn-ghost"
-          type="button"
-          disabled={loadingCode || !form.email}
-          onClick={requestCode}
-        >
-          {loadingCode ? "Sending code..." : "Send Reset Code"}
-        </button>
-
-        <input
-          placeholder="Enter 6-digit code"
-          required
-          value={form.code}
-          onChange={(event) => setForm({ ...form, code: event.target.value })}
-        />
-
-        <input
-          type="password"
-          placeholder="New password"
-          required
-          value={form.new_password}
-          onChange={(event) =>
-            setForm({ ...form, new_password: event.target.value })
-          }
-        />
-
-        <button className="btn btn-primary" type="submit" disabled={loadingReset}>
-          {loadingReset ? "Resetting..." : "Reset Password"}
-        </button>
-
-        {message && <p className="form-msg">{message}</p>}
-        {error && <p className="form-msg error">{error}</p>}
-
-        <p className="form-msg">
-          Back to <Link to="/login">Login</Link>
+    <main className="auth-center">
+      <form className="well ticks auth-well" onSubmit={handleReset}>
+        <h1>Reset password</h1>
+        <p className="form-sub">
+          Request a six-digit verification code, then set a new password.
         </p>
+
+        <div className="form-stack">
+          <div className="field-group">
+            <label className="field-label" htmlFor="reset-email">
+              Email
+            </label>
+            <input
+              id="reset-email"
+              className="field-input field-input--mono"
+              type="email"
+              placeholder="you@domain.com"
+              required
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+            />
+          </div>
+
+          <button
+            className="btn"
+            type="button"
+            disabled={loadingCode || !form.email}
+            onClick={requestCode}
+          >
+            {loadingCode ? "Sending code..." : "Send reset code"}
+          </button>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="reset-code">
+              6-digit code
+            </label>
+            <input
+              id="reset-code"
+              className="field-input field-input--mono"
+              placeholder="123456"
+              required
+              value={form.code}
+              onChange={(event) => setForm({ ...form, code: event.target.value })}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="reset-password">
+              New password
+            </label>
+            <input
+              id="reset-password"
+              className="field-input"
+              type="password"
+              placeholder="Minimum 6 characters"
+              minLength={6}
+              required
+              value={form.new_password}
+              onChange={(event) =>
+                setForm({ ...form, new_password: event.target.value })
+              }
+            />
+          </div>
+
+          {message && (
+            <p className="status-banner status-banner--success">{message}</p>
+          )}
+          {error && <p className="status-banner status-banner--error">{error}</p>}
+
+          <button className="btn btn--primary" type="submit" disabled={loadingReset}>
+            {loadingReset ? "Resetting..." : "Reset password"}
+          </button>
+        </div>
+
+        <div className="form-footer">
+          <span>
+            Back to{" "}
+            <Link to="/login" className="text-link">
+              Log in
+            </Link>
+          </span>
+        </div>
       </form>
-    </div>
+    </main>
   );
 }
