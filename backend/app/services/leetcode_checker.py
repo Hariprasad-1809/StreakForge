@@ -84,16 +84,16 @@ def fetch_question_difficulty(title_slug: str) -> Optional[str]:
 
 def _to_utc_datetime(timestamp_raw: str | int) -> Optional[datetime]:
     try:
-        return datetime.utcfromtimestamp(int(timestamp_raw))
+        return datetime.fromtimestamp(int(timestamp_raw), tz=pytz.utc).replace(tzinfo=None)
     except Exception:
         return None
 
 
 def _to_local_datetime(timestamp_raw: str | int, tz: pytz.BaseTzInfo) -> Optional[datetime]:
-    utc_dt = _to_utc_datetime(timestamp_raw)
-    if utc_dt is None:
+    try:
+        return datetime.fromtimestamp(int(timestamp_raw), tz=pytz.utc).astimezone(tz)
+    except Exception:
         return None
-    return utc_dt.replace(tzinfo=pytz.utc).astimezone(tz)
 
 
 def fetch_recent_accepted_submissions(username: str) -> tuple[list[dict], bool]:

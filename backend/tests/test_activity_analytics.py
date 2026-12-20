@@ -181,5 +181,70 @@ class ActivityAndAnalyticsTests(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 401)
 
 
+    def test_timezone_boundary_ist_exact_cutoff(self):
+        # 18:29:59 UTC is 23:59:59 IST (same day 2026-12-20)
+        # 18:30:00 UTC is 00:00:00 IST (next day 2026-12-21)
+        mock_subs = [
+            {
+                "submission_id": "sub-ist-before",
+                "title": "Two Sum",
+                "title_slug": "two-sum",
+                "submitted_at_utc": datetime(2026, 12, 20, 18, 29, 59),
+            },
+            {
+                "submission_id": "sub-ist-after",
+                "title": "3Sum",
+                "title_slug": "3sum",
+                "submitted_at_utc": datetime(2026, 12, 20, 18, 30, 0),
+            },
+        ]
+        with patch(
+            "app.services.activity_sync.fetch_recent_accepted_submissions",
+            return_value=(mock_subs, True),
+        ), patch(
+            "app.services.activity_sync.fetch_question_difficulty",
+            return_value="Easy",
+        ):
+            sync_user_activity(self.db, self.user)
+
+        rows = {
+            r.activity_date: r.problem_count
+            for r in self.db.query(DailyActivity).filter_by(user_id=self.user.id).all()
+        }
+        self.assertEqual(rows.get(date(2026, 12, 20)), 1)
+        self.assertEqual(rows.get(date(2026, 12, 21)), 1)
+
+    def test_heatmap_leap_year_and_data_status_and_totals(self):
+        # Leap-year 12-month window ending 2024-12-20 must span 2023-12-21..2024-12-20 (366 days)
+        leap_heatmap = build_heatmap_data(self.db, self.user, end_date=date(2024, 12, 20), months=12)
+        self.assertEqual(leap_heatmap["start_date"], "2023-12-21")
+        self.assertEqual(leap_heatmap["end_date"], "2024-12-20")
+        self.assertEqual(len(leap_heatmap["days"]), 366)
+        self.assertTrue(any(d["date"] == "2024-02-29" for d in leap_heatmap["days"]))
+
+        # Record activity starting 2026-12-12 and verify data_status + summary totals
+        self.db.add_all(
+            [
+                DailyActivity(user_id=self.user.id, activity_date=date(2026, 12, 12), problem_count=2, easy_count=2),
+                DailyActivity(user_id=self.user.id, activity_date=date(2026, 12, 15), problem_count=3, medium_count=3),
+            ]
+        )
+        self.db.commit()
+
+        hm = build_heatmap_data(self.db, self.user, end_date=date(2026, 12, 20), months=12)
+        self.assertEqual(hm["start_date"], "2025-12-21")
+        self.assertEqual(hm["end_date"], "2026-12-20")
+        self.assertEqual(len(hm["days"]), 365)
+        self.assertEqual(hm["total_solved"], 5)
+        self.assertEqual(hm["active_days"], 2)
+
+        by_date = {d["date"]: d for d in hm["days"]}
+        self.assertEqual(by_date["2026-12-11"]["data_status"], "unavailable")
+        self.assertEqual(by_date["2026-12-12"]["data_status"], "recorded")
+        self.assertEqual(by_date["2026-12-12"]["count"], 2)
+        self.assertEqual(by_date["2026-12-13"]["data_status"], "recorded")
+        self.assertEqual(by_date["2026-12-13"]["count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

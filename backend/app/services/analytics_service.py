@@ -63,6 +63,19 @@ def _resolve_period_bounds(
     return earliest_date, max(1, days)
 
 
+def _subtract_months(anchor: date, months: int) -> date:
+    """Return the calendar date `months` before `anchor`, clamping day for shorter months/leap years."""
+    year = anchor.year
+    month = anchor.month - months
+    while month <= 0:
+        month += 12
+        year -= 1
+    # Clamp day (e.g. Feb 29 -> Feb 28 in non-leap year)
+    import calendar
+    max_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(anchor.day, max_day))
+
+
 def build_heatmap_data(
     db: Session,
     user: User,
@@ -74,10 +87,8 @@ def build_heatmap_data(
     today_local = datetime.now(tz).date()
     resolved_end = end_date if end_date and end_date <= today_local else today_local
 
-    total_days = max(28, min(months, 12) * 30 + 5)
-    if months == 12:
-        total_days = 365
-    start_date = resolved_end - timedelta(days=total_days - 1)
+    clamped_months = max(1, min(months, 12))
+    start_date = _subtract_months(resolved_end, clamped_months) + timedelta(days=1)
 
     rows = (
         db.query(DailyActivity)
@@ -106,6 +117,7 @@ def build_heatmap_data(
     while cursor <= resolved_end:
         row = by_date.get(cursor)
         count = row.problem_count if row else 0
+        has_history = earliest_recorded is not None and cursor >= earliest_recorded
         if count > 0:
             active_days_in_range += 1
             total_solved_in_range += count
@@ -118,6 +130,7 @@ def build_heatmap_data(
                 "hard": row.hard_count if row else 0,
                 "unknown": row.unknown_difficulty_count if row else 0,
                 "completed": count > 0,
+                "data_status": "recorded" if has_history else "unavailable",
                 "level": _intensity_level(count),
             }
         )

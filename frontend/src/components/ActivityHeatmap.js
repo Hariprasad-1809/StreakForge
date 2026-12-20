@@ -22,12 +22,21 @@ function shiftIsoDate(isoDate, deltaDays) {
   return dt.toISOString().slice(0, 10);
 }
 
+function shiftIsoYears(isoDate, deltaYears) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const targetYear = y + deltaYears;
+  const maxDay = new Date(Date.UTC(targetYear, m, 0)).getUTCDate();
+  const dt = new Date(Date.UTC(targetYear, m - 1, Math.min(d, maxDay)));
+  return dt.toISOString().slice(0, 10);
+}
+
 export default function ActivityHeatmap() {
   const [endDate, setEndDate] = useState(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeDay, setActiveDay] = useState(null);
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [hoveredDay, setHoveredDay] = useState(null);
 
   const loadHeatmap = useCallback(async (targetEndDate) => {
     try {
@@ -39,7 +48,8 @@ export default function ActivityHeatmap() {
       }
       const res = await API.get("/activity/heatmap", { params });
       setData(res.data);
-      setActiveDay(null);
+      setSelectedDay(null);
+      setHoveredDay(null);
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to load activity heatmap");
     } finally {
@@ -68,19 +78,32 @@ export default function ActivityHeatmap() {
       weekColumns.push(slice);
     }
 
-    const labels = [];
+    // Place month labels at the column where each month's 1st day (or first week) sits,
+    // ensuring at least 3 columns (~48px) between adjacent labels so text never overlaps.
+    const rawLabels = [];
     let lastMonth = -1;
     weekColumns.forEach((col, colIndex) => {
-      const firstRealDay = col.find((d) => d !== null);
-      if (!firstRealDay) return;
-      const monthIdx = Number(firstRealDay.date.slice(5, 7)) - 1;
+      const firstOfMonth = col.find((d) => d !== null && d.date.endsWith("-01"));
+      const anchor = firstOfMonth || (colIndex === 0 ? col.find((d) => d !== null) : null);
+      if (!anchor) return;
+      const monthIdx = Number(anchor.date.slice(5, 7)) - 1;
       if (monthIdx !== lastMonth) {
-        labels.push({ colIndex, label: MONTH_NAMES[monthIdx] });
+        rawLabels.push({ colIndex, label: MONTH_NAMES[monthIdx] });
         lastMonth = monthIdx;
       }
     });
 
-    return { weeks: weekColumns, monthLabels: labels };
+    const filteredLabels = [];
+    for (let i = 0; i < rawLabels.length; i++) {
+      const curr = rawLabels[i];
+      const next = rawLabels[i + 1];
+      if (i === 0 && next && next.colIndex - curr.colIndex < 3) {
+        continue;
+      }
+      filteredLabels.push(curr);
+    }
+
+    return { weeks: weekColumns, monthLabels: filteredLabels };
   }, [data]);
 
   const handlePreviousPeriod = () => {
@@ -90,7 +113,7 @@ export default function ActivityHeatmap() {
 
   const handleNextPeriod = () => {
     if (!data?.end_date || !data?.today_date) return;
-    const nextEnd = shiftIsoDate(data.end_date, 365);
+    const nextEnd = shiftIsoYears(data.end_date, 1);
     if (nextEnd >= data.today_date) {
       setEndDate(null);
     } else {
@@ -111,7 +134,7 @@ export default function ActivityHeatmap() {
             <p className="form-sub">Loading 12-month contribution grid...</p>
           </div>
         </div>
-        <div className="skeleton-block" style={{ height: "136px", marginTop: "16px" }} />
+        <div className="skeleton-block" style={{ height: "148px", marginTop: "16px" }} />
       </section>
     );
   }
@@ -137,6 +160,37 @@ export default function ActivityHeatmap() {
   }
 
   if (!data) return null;
+
+  const inspectedDay = hoveredDay || selectedDay;
+
+  const renderDaySummary = (day) => {
+    if (day.data_status === "unavailable" && day.count === 0) {
+      return (
+        <span className="measure">
+          {day.date} — No submission records available
+          {data.earliest_recorded_date
+            ? ` (tracking starts ${data.earliest_recorded_date})`
+            : ""}
+        </span>
+      );
+    }
+
+    if (day.count === 0) {
+      return (
+        <span className="measure">
+          {day.date} — 0 problems solved — No activity
+        </span>
+      );
+    }
+
+    const problemWord = day.count === 1 ? "problem" : "problems";
+    return (
+      <span className="measure">
+        {day.date} — {day.count} {problemWord} solved — Completed (E:{day.easy} M:
+        {day.medium} H:{day.hard})
+      </span>
+    );
+  };
 
   return (
     <section className="well heatmap-well" aria-label="12-month coding activity heatmap">
@@ -187,17 +241,17 @@ export default function ActivityHeatmap() {
       )}
 
       <div className="heatmap-scroll">
-        <div className="heatmap-matrix">
-          <div className="heatmap-months" style={{ gridTemplateColumns: `32px repeat(${weeks.length}, 13px)` }}>
-            <span />
-            {weeks.map((_, idx) => {
-              const found = monthLabels.find((m) => m.colIndex === idx);
-              return (
-                <span key={idx} className="heatmap-month-label">
-                  {found ? found.label : ""}
-                </span>
-              );
-            })}
+        <div className="heatmap-matrix" style={{ width: `${34 + weeks.length * 16}px` }}>
+          <div className="heatmap-months" aria-hidden="true">
+            {monthLabels.map((m) => (
+              <span
+                key={`${m.label}-${m.colIndex}`}
+                className="heatmap-month-label"
+                style={{ left: `${m.colIndex * 16}px` }}
+              >
+                {m.label}
+              </span>
+            ))}
           </div>
 
           <div className="heatmap-body">
@@ -211,24 +265,46 @@ export default function ActivityHeatmap() {
               <span />
             </div>
 
-            <div className="heatmap-weeks" role="grid" aria-label="Activity calendar">
+            <div
+              className="heatmap-weeks"
+              role="grid"
+              aria-label="Activity calendar"
+              onMouseLeave={() => setHoveredDay(null)}
+            >
               {weeks.map((week, wIdx) => (
                 <div key={wIdx} className="heatmap-week-col" role="row">
                   {week.map((day, dIdx) => {
                     if (!day) {
                       return <span key={dIdx} className="heatmap-cell heatmap-cell--empty" />;
                     }
-                    const statusLabel = day.completed ? "Completed" : "No activity";
+                    const isUnavailable = day.data_status === "unavailable" && day.count === 0;
+                    const isSelected = selectedDay?.date === day.date;
                     const problemWord = day.count === 1 ? "problem" : "problems";
+                    const ariaText = isUnavailable
+                      ? `${day.date}: No submission records available`
+                      : `${day.date}: ${day.count} ${problemWord} solved, ${
+                          day.completed ? "Completed" : "No activity"
+                        }`;
+                    const cellClasses = [
+                      "heatmap-cell",
+                      `heatmap-cell--l${day.level}`,
+                      isUnavailable ? "heatmap-cell--unavailable" : "",
+                      isSelected ? "heatmap-cell--selected" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ");
+
                     return (
                       <button
                         key={day.date}
                         type="button"
-                        className={`heatmap-cell heatmap-cell--l${day.level}`}
-                        aria-label={`${day.date}: ${day.count} ${problemWord} solved, ${statusLabel}`}
-                        onMouseEnter={() => setActiveDay(day)}
-                        onFocus={() => setActiveDay(day)}
-                        onClick={() => setActiveDay(day)}
+                        className={cellClasses}
+                        aria-label={ariaText}
+                        aria-pressed={isSelected}
+                        onMouseEnter={() => setHoveredDay(day)}
+                        onFocus={() => setHoveredDay(day)}
+                        onBlur={() => setHoveredDay(null)}
+                        onClick={() => setSelectedDay(day)}
                       />
                     );
                   })}
@@ -241,22 +317,15 @@ export default function ActivityHeatmap() {
 
       <div className="heatmap-footer">
         <div className="heatmap-tooltip" aria-live="polite">
-          {activeDay ? (
-            <span className="measure">
-              {activeDay.date} — {activeDay.count}{" "}
-              {activeDay.count === 1 ? "problem" : "problems"} solved —{" "}
-              {activeDay.completed ? "Completed" : "No activity"}
-              {activeDay.count > 0
-                ? ` (E:${activeDay.easy} M:${activeDay.medium} H:${activeDay.hard})`
-                : ""}
-            </span>
+          {inspectedDay ? (
+            renderDaySummary(inspectedDay)
           ) : data.total_solved === 0 ? (
             <span className="label-sm">
               No accepted submissions recorded in this window yet. Solve a problem on LeetCode to start your heatmap.
             </span>
           ) : (
             <span className="label-sm">
-              Hover or focus any day cell to inspect date, count, and completion status.
+              Hover or click any day cell to inspect date, count, and completion status.
             </span>
           )}
         </div>
