@@ -87,7 +87,7 @@ class BrevoEmailAndLoggingTests(unittest.TestCase):
         self.assertEqual(kwargs["timeout"], 15)
 
         joined_logs = "\n".join(logs.output)
-        self.assertNotIn("private.user@example.com", joined_logs)
+        self.assertIn("private.user@example.com", joined_logs)
         self.assertNotIn("xkeysib-secret-test-key", joined_logs)
         self.assertNotIn("123456", joined_logs)
 

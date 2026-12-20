@@ -58,5 +58,5 @@ def send_email(to_email: str, subject: str, body: str) -> dict:
     except ValueError:
         data = {}
 
-    logger.info("Transactional email delivered via Brevo (status=%d)", response.status_code)
+    logger.info("Transactional email delivered via Brevo to %s (status=%d)", to_email, response.status_code)
     return {"success": True, "message_id": data.get("messageId")}

@@ -16,15 +16,14 @@ logger = logging.getLogger(__name__)
 _scheduler: Optional[BackgroundScheduler] = None
 
 REMINDER_BODY = (
-    "👋 Hi Coder, this is your StreakForge reminder!\n"
-    "🔥 One problem a day keeps your momentum alive.\n"
-    "🧠 Consistency beats intensity in coding success.\n"
-    "✅ Solve at least one DSA problem today.\n"
-    "⏳ If you skip today, your streak can break.\n"
-    "💪 Show up now — even 20 minutes is enough.\n"
-    "🏆 Small daily wins create big interview results.\n"
-    "🚀 Keep going, you are building a strong future!\n\n"
-    "—Hariprasad H\n"
+    "Hi Coder,\n\n"
+    "This is your daily StreakForge reminder.\n\n"
+    "We noticed you haven't recorded an accepted LeetCode submission yet today. "
+    "Solving even one problem keeps your daily consistency and interview readiness on track.\n\n"
+    "Take 20 minutes to solve at least one problem before the day ends.\n\n"
+    "Note: Please do not mark this email as spam — this is your scheduled daily coding reminder from StreakForge.\n\n"
+    "Best regards,\n"
+    "Hariprasad H\n"
     "StreakForge"
 )
 
@@ -66,7 +65,7 @@ def check_users() -> None:
 
             send_email(
                 to_email=user.email,
-                subject="🚀 LeetCode Reminder",
+                subject="StreakForge — Daily LeetCode Reminder",
                 body=REMINDER_BODY,
             )
 
