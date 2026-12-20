@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
-import ActivityHeatmap from "../components/ActivityHeatmap";
 import { AuthContext } from "../context/AuthContext";
 
 const PERIODS = [
@@ -210,11 +209,7 @@ export default function Analytics() {
         </article>
       </section>
 
-      <div style={{ marginTop: "24px" }}>
-        <ActivityHeatmap />
-      </div>
-
-      <section className="dash-panels">
+      <section className="dash-panels" style={{ marginTop: "24px" }}>
         <article className="well" aria-label="Weekly activity bar chart">
           <div className="chart-head">
             <h2>Weekly activity</h2>

@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api/axios";
-import ActivityHeatmap from "../components/ActivityHeatmap";
 import { AuthContext } from "../context/AuthContext";
 
 export default function Dashboard() {
@@ -140,10 +139,6 @@ export default function Dashboard() {
           <p className="kpi-value">{data.email}</p>
         </article>
       </section>
-
-      <div style={{ marginTop: "20px" }}>
-        <ActivityHeatmap />
-      </div>
 
       <section className="dash-panels">
         <article className="well ticks">
