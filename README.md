@@ -164,6 +164,7 @@ npm start
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/health` | No | Service health check |
+| `POST` | `/api/run-daily-job` | `X-Cron-Secret` | Trigger daily reminder job from external cron |
 | `POST` | `/signup` | No | Register a new user |
 | `POST` | `/login` | No | Authenticate and receive JWT |
 | `GET` | `/me` | Bearer | Current user profile |
@@ -188,6 +189,7 @@ Set these environment variables in your Render backend service:
 - `BREVO_API_KEY` — Your Brevo v3 API key (`xkeysib-...`)
 - `BREVO_SENDER_EMAIL` — Verified sender email address in Brevo
 - `BREVO_SENDER_NAME` — Sender display name (e.g. `StreakForge`)
+- `CRON_SECRET` — Secret token for `X-Cron-Secret` header on `POST /api/run-daily-job`
 - `CORS_ORIGINS` — Comma-separated allowed frontend origins
 
 ### Brevo Sender Setup

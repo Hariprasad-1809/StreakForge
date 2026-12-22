@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta
 import logging
+import os
 import random
+import secrets
 import pytz
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core import config
 from app.core.config import DEFAULT_TIMEZONE
 from app.core.security import create_access_token, get_current_user, hash_password, verify_password
 from app.db.database import get_db
@@ -19,6 +22,7 @@ from app.schemas.schemas import (
 )
 from app.services.email_utils import send_email
 from app.services.leetcode_checker import get_last_submission_date
+from app.services.scheduler import check_users
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -27,6 +31,22 @@ logger = logging.getLogger(__name__)
 @router.get("/health")
 def health():
     return {"status": "alive"}
+
+
+@router.post("/api/run-daily-job")
+def run_daily_job(x_cron_secret: str | None = Header(default=None)):
+    expected_secret = os.getenv("CRON_SECRET") or config.CRON_SECRET
+    if not expected_secret:
+        raise HTTPException(status_code=503, detail="Cron secret is not configured")
+    if not x_cron_secret or not secrets.compare_digest(x_cron_secret, expected_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    summary = check_users()
+    return {
+        "status": "success",
+        "message": "Daily job completed",
+        **summary,
+    }
 
 
 @router.post("/signup")

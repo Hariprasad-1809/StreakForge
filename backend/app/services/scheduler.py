@@ -29,7 +29,7 @@ REMINDER_BODY = (
 )
 
 
-def check_users() -> None:
+def check_users() -> dict:
     sent_count = 0
     failed_count = 0
 
@@ -81,6 +81,7 @@ def check_users() -> None:
             db.close()
 
     logger.info("Scheduler check completed (sent=%d, failed=%d)", sent_count, failed_count)
+    return {"users_checked": len(user_ids), "sent": sent_count, "failed": failed_count}
 
 
 def create_scheduler() -> BackgroundScheduler:

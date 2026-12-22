@@ -139,14 +139,16 @@ class BrevoEmailAndLoggingTests(unittest.TestCase):
             "app.services.scheduler.send_email", return_value={"success": True, "message_id": "m1"}
         ) as mock_send:
             with self.assertLogs("app.services.scheduler", level="INFO") as logs:
-                check_users()
+                summary = check_users()
                 self.db.refresh(self.user)
                 self.assertIsNotNone(self.user.last_reminder_sent)
+                self.assertEqual(summary, {"users_checked": 1, "sent": 1, "failed": 0})
                 self.assertEqual(mock_send.call_count, 1)
                 self.assertEqual(mock_send.call_args.kwargs["body"], REMINDER_BODY)
 
                 # Second run on the same local day must not send a duplicate reminder
-                check_users()
+                summary2 = check_users()
+                self.assertEqual(summary2, {"users_checked": 1, "sent": 0, "failed": 0})
                 self.assertEqual(mock_send.call_count, 1)
 
         joined_logs = "\n".join(logs.output)
