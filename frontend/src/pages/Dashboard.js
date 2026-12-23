@@ -47,9 +47,10 @@ export default function Dashboard() {
 
   const status = String(data.today_status || "unknown").toLowerCase();
   const isSolvedToday =
-    status.includes("completed") ||
-    status.includes("done") ||
-    status.includes("solved");
+    !status.includes("not ") &&
+    (status.startsWith("completed") ||
+      status.includes("done") ||
+      status.includes("solved"));
 
   const storedNames = JSON.parse(
     localStorage.getItem("streakforge_names_by_email") || "{}"
