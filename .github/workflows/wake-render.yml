@@ -1,0 +1,59 @@
+name: Wake StreakForge Render Backend
+
+on:
+  schedule:
+    # GitHub Actions schedules run in UTC: 14:54 UTC = 20:24 IST (Asia/Kolkata, UTC+05:30)
+    - cron: "54 14 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wake-render-backend
+  cancel-in-progress: false
+
+jobs:
+  wake-backend:
+    name: Wake Render Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Wake and verify Render health endpoint
+        shell: bash
+        run: |
+          set -u
+
+          URL="https://streakforge-backend.onrender.com/health"
+          MAX_ATTEMPTS=12
+          RETRY_INTERVAL=15
+          REQUEST_TIMEOUT=20
+
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "Attempt ${attempt}/${MAX_ATTEMPTS}: GET ${URL}"
+
+            raw_output=$(curl -sS --max-time "$REQUEST_TIMEOUT" -w "\n%{http_code}" "$URL" 2>&1) || curl_exit=$?
+            curl_exit=${curl_exit:-0}
+
+            if [ "$curl_exit" -ne 0 ]; then
+              echo "Attempt ${attempt} failed: curl exited with code ${curl_exit} (${raw_output})"
+            else
+              http_code=$(printf '%s\n' "$raw_output" | tail -n1)
+              body=$(printf '%s\n' "$raw_output" | sed '$d')
+              echo "Attempt ${attempt} response: HTTP ${http_code} | body=${body}"
+
+              if [ "$http_code" = "200" ] && printf '%s' "$body" | jq -e '.status == "alive"' >/dev/null 2>&1; then
+                echo "Backend is awake and healthy."
+                exit 0
+              fi
+            fi
+
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              echo "Waiting ${RETRY_INTERVAL}s before next attempt..."
+              sleep "$RETRY_INTERVAL"
+            fi
+            unset curl_exit
+          done
+
+          echo "ERROR: Backend failed to respond with HTTP 200 and {\"status\":\"alive\"} after ${MAX_ATTEMPTS} attempts."
+          exit 1

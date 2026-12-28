@@ -195,3 +195,14 @@ Set these environment variables in your Render backend service:
 ### Brevo Sender Setup
 1. In Brevo, go to **Senders, Domains & Dedicated IPs → Senders** and verify `BREVO_SENDER_EMAIL`.
 2. Generate a v3 API key under **SMTP & API → API Keys** (`xkeysib-...`) and set it as `BREVO_API_KEY` on Render.
+
+---
+
+## GitHub Actions Wake-Up Workflow
+
+Render free-tier web services spin down after periods of inactivity. StreakForge includes [`.github/workflows/wake-render.yml`](.github/workflows/wake-render.yml) to wake the backend before the evening reminder window (it does **not** guarantee 24/7 uptime or replace APScheduler).
+
+- **How it works**: Runs daily at **`14:54 UTC`** (**`8:24 PM IST / Asia/Kolkata`**) and sends `GET https://streakforge-backend.onrender.com/health`. It retries up to **12 times** at **15-second intervals** (20s request timeout) until it receives HTTP `200` with `{"status":"alive"}`.
+- **Manual trigger**: In GitHub, open **Actions → Wake StreakForge Render Backend → Run workflow**.
+- **Inspect logs**: Click any workflow run under **Actions → Wake StreakForge Render Backend** and open the **Wake Render Backend** job step to see per-attempt HTTP status codes and responses.
+- **Change schedule**: Edit the UTC `cron` expression under `on.schedule` in `.github/workflows/wake-render.yml` (GitHub Actions schedules always use UTC; subtract `05:30` from IST).
