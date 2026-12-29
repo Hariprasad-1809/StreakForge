@@ -1,21 +1,5 @@
-name: Wake StreakForge Render Backend
-
 on:
   schedule:
     - cron: "*/5 * * * *"
       timezone: "Asia/Kolkata"
-
   workflow_dispatch:
-
-jobs:
-  wake-backend:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Diagnose schedule
-        run: |
-          echo "Event: ${{ github.event_name }}"
-          echo "Schedule: ${{ github.event.schedule }}"
-          echo "Branch: ${{ github.ref }}"
-          echo "UTC: $(date -u)"
-          echo "IST: $(TZ=Asia/Kolkata date)"
