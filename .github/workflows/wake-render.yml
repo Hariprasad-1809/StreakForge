@@ -2,7 +2,7 @@ name: Wake StreakForge Render Backend
 
 on:
   schedule:
-    - cron: "24 20 * * *"
+    - cron: "*/5 * * * *"
       timezone: "Asia/Kolkata"
 
   workflow_dispatch:
@@ -13,6 +13,14 @@ jobs:
     timeout-minutes: 8
 
     steps:
+      - name: Diagnose scheduled trigger
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Schedule: ${{ github.event.schedule }}"
+          echo "Branch: ${{ github.ref }}"
+          echo "UTC: $(date -u)"
+          echo "IST: $(TZ=Asia/Kolkata date)"
+
       - name: Wake Render backend
         run: |
           URL="https://streakforge-backend.onrender.com/health"
