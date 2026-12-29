@@ -1,5 +1,45 @@
+
+name: Wake StreakForge Render Backend
+
 on:
   schedule:
     - cron: "*/5 * * * *"
       timezone: "Asia/Kolkata"
+
   workflow_dispatch:
+
+jobs:
+  wake-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Diagnose scheduled trigger
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Schedule: ${{ github.event.schedule }}"
+          echo "Branch: ${{ github.ref }}"
+          echo "UTC: $(date -u)"
+          echo "IST: $(TZ=Asia/Kolkata date)"
+
+      - name: Wake Render backend
+        run: |
+          URL="https://streakforge-backend.onrender.com/health"
+
+          for attempt in {1..12}; do
+            STATUS=$(curl -sS -o response.txt \
+              -w "%{http_code}" \
+              --max-time 30 "$URL" || true)
+
+            echo "Attempt $attempt: HTTP $STATUS"
+
+            if [ "$STATUS" = "200" ] &&
+               grep -q '"status":"alive"' response.txt; then
+              echo "Backend is alive!"
+              exit 0
+            fi
+
+            sleep 15
+          done
+
+          exit 1
