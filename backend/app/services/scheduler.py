@@ -86,11 +86,11 @@ def check_users() -> dict:
 
 def create_scheduler() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
-    # Run at :00 and :30 UTC so every timezone (including +05:30) is checked promptly after 20:00 local
+    # Run at :20 and :50 UTC so 14:50 UTC triggers at 20:20 IST (8:20 PM IST)
     scheduler.add_job(
         check_users,
         "cron",
-        minute="0,30",
+        minute="20,50",
         id=REMINDER_JOB_ID,
         replace_existing=True,
         max_instances=1,

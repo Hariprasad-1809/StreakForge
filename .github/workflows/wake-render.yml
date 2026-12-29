@@ -2,8 +2,8 @@ name: Wake StreakForge Render Backend
 
 on:
   schedule:
-    # GitHub Actions schedules run in UTC: 14:54 UTC = 20:24 IST (Asia/Kolkata, UTC+05:30)
-    - cron: "54 14 * * *"
+    # GitHub Actions schedules run in UTC: 14:44 UTC = 20:14 IST (wakes before 20:20 IST reminder)
+    - cron: "44 14 * * *"
   workflow_dispatch:
 
 permissions: {}

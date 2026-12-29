@@ -39,7 +39,7 @@ flowchart LR
     API -->|"SQLAlchemy + psycopg[binary]"| DB[("PostgreSQL (Supabase) / SQLite")]
     API -->|"GraphQL POST"| LC["LeetCode GraphQL API"]
     API -->|"REST v3/smtp/email"| Brevo["Brevo Email API"]
-    SCH["APScheduler (:00, :30 UTC)"] -->|"Per-user short-lived session"| DB
+    SCH["APScheduler (:20, :50 UTC)"] -->|"Per-user short-lived session"| DB
     SCH -->|"Check solved today"| LC
     SCH -->|"Send reminder (>20:00 local)"| Brevo
 ```
@@ -59,7 +59,7 @@ flowchart LR
 
 ### 3. Automated Reminder Flow
 1. FastAPI `lifespan` starts the singleton `BackgroundScheduler` once and shuts it down gracefully on exit alongside `engine.dispose()`.
-2. At `:00` and `:30` UTC, `check_users()` fetches user IDs, opens a short-lived DB session per user, and closes the read session before external calls.
+2. At `:20` and `:50` UTC (`14:50 UTC` = `20:20 IST`), `check_users()` fetches user IDs, opens a short-lived DB session per user, and closes the read session before external calls.
 3. If the user's local hour is `>= 20` (`8:00 PM`), no accepted submission is recorded for today, and `last_reminder_sent` is not today in their local timezone, Brevo sends the reminder email and `last_reminder_sent` is updated.
 
 ---
@@ -202,7 +202,7 @@ Set these environment variables in your Render backend service:
 
 Render free-tier web services spin down after periods of inactivity. StreakForge includes [`.github/workflows/wake-render.yml`](.github/workflows/wake-render.yml) to wake the backend before the evening reminder window (it does **not** guarantee 24/7 uptime or replace APScheduler).
 
-- **How it works**: Runs daily at **`14:54 UTC`** (**`8:24 PM IST / Asia/Kolkata`**) and sends `GET https://streakforge-backend.onrender.com/health`. It retries up to **12 times** at **15-second intervals** (20s request timeout) until it receives HTTP `200` with `{"status":"alive"}`.
+- **How it works**: Runs daily at **`14:44 UTC`** (**`8:14 PM IST / Asia/Kolkata`**) and sends `GET https://streakforge-backend.onrender.com/health`. It retries up to **12 times** at **15-second intervals** (20s request timeout) until it receives HTTP `200` with `{"status":"alive"}`.
 - **Manual trigger**: In GitHub, open **Actions → Wake StreakForge Render Backend → Run workflow**.
 - **Inspect logs**: Click any workflow run under **Actions → Wake StreakForge Render Backend** and open the **Wake Render Backend** job step to see per-attempt HTTP status codes and responses.
 - **Change schedule**: Edit the UTC `cron` expression under `on.schedule` in `.github/workflows/wake-render.yml` (GitHub Actions schedules always use UTC; subtract `05:30` from IST).
