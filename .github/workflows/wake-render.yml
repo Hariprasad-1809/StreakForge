@@ -3,7 +3,7 @@ name: Wake StreakForge Render Backend
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "20 20 * * *"
       timezone: "Asia/Kolkata"
 
   workflow_dispatch:
